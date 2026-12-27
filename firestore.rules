@@ -1,0 +1,58 @@
+rules_version = '2';
+// Glint Pilates Studio — Firestore güvenlik kuralları
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signed() { return request.auth != null; }
+    function em() { return request.auth.token.email.lower(); }
+    function verified() { return request.auth.token.email_verified == true; }
+    function isAdmin() { return signed() && verified() && em() == 'glintpilatesstudio@gmail.com'; }
+    function staffPath() { return /databases/$(database)/documents/staff/$(em()); }
+    function isIns() { return signed() && verified() && exists(staffPath()) && get(staffPath()).data.role == 'ins' && get(staffPath()).data.active != false; }
+    function insId() { return get(staffPath()).data.insId; }
+    function isStaff() { return isAdmin() || isIns(); }
+    function myKeys() { return ['m:' + request.auth.uid]; }
+
+    // Site içeriği, ayarlar, dersler, eğitmenler, paketler: herkes okur, yalnız yönetici yazar
+    match /pub/{d} { allow read: if true; allow write: if isAdmin(); }
+    match /img/{d} { allow read: if true; allow write: if isAdmin(); }
+
+    // Eğitmen yetkileri (e-posta → eğitmen)
+    match /staff/{e} { allow read: if isAdmin() || (signed() && em() == e); allow write: if isAdmin(); }
+
+    // Takvimdeki dersler: herkes görür; yönetici hepsini, eğitmen kendi derslerini yönetir
+    match /sessions/{id} {
+      allow read: if true;
+      allow create, update: if isAdmin() || (isIns() && request.resource.data.i == insId());
+      allow delete: if isAdmin() || (isIns() && resource.data.i == insId());
+    }
+
+    // Randevular: dolu/boş görünümü için herkes okur (yalnız üye kimliği numarası, ad/iletişim yok)
+    match /bookings/{id} {
+      allow read: if true;
+      allow create: if isStaff() || (signed() && request.resource.data.m == request.auth.uid);
+      allow update: if isStaff() || (signed() && resource.data.m == request.auth.uid && request.resource.data.m == request.auth.uid);
+      allow delete: if isStaff();
+    }
+
+    // Üye kayıtları: üye yalnız kendini, yönetici ve eğitmenler tüm üyeleri görür
+    match /members/{id} {
+      allow read: if isStaff() || (signed() && id == request.auth.uid);
+      allow create: if isStaff() || (signed() && id == request.auth.uid && request.resource.data.pkg == null);
+      allow update: if isStaff() || (signed() && id == request.auth.uid
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['pkg', 'name', 'phone', 'consent', 'history'])
+        && (resource.data.pkg == null
+            ? request.resource.data.pkg == null
+            : (request.resource.data.pkg.total == resource.data.pkg.total
+               && request.resource.data.pkg.start == resource.data.pkg.start
+               && request.resource.data.pkg.end == resource.data.pkg.end)));
+      allow delete: if isAdmin();
+    }
+
+    // Bildirimler: herkes yalnız kendine gelenleri görür; yönetici hepsini
+    match /notifs/{id} {
+      allow read, update: if isAdmin() || (signed() && (resource.data.to in myKeys() || (isIns() && resource.data.to == 'i:' + insId())));
+      allow create: if signed();
+      allow delete: if isAdmin();
+    }
+  }
+}
