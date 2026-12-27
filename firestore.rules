@@ -16,6 +16,9 @@ service cloud.firestore {
     match /pub/{d} { allow read: if true; allow write: if isAdmin(); }
     match /img/{d} { allow read: if true; allow write: if isAdmin(); }
 
+    // Üye dosyası: ödemeler ve notlar — yalnız yönetici
+    match /apriv/{id} { allow read, write: if isAdmin(); }
+
     // Eğitmen yetkileri (e-posta → eğitmen)
     match /staff/{e} { allow read: if isAdmin() || (signed() && em() == e); allow write: if isAdmin(); }
 
