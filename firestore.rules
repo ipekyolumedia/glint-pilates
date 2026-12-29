@@ -5,7 +5,7 @@ service cloud.firestore {
     function signed() { return request.auth != null; }
     function em() { return request.auth.token.email.lower(); }
     function verified() { return request.auth.token.email_verified == true; }
-    function isAdmin() { return signed() && verified() && em() == 'glintpilatesstudio@gmail.com'; }
+    function isAdmin() { return signed() && verified() && em() == 'hello@glintpilates.com'; }
     function staffPath() { return /databases/$(database)/documents/staff/$(em()); }
     function isIns() { return signed() && verified() && exists(staffPath()) && get(staffPath()).data.role == 'ins' && get(staffPath()).data.active != false; }
     function insId() { return get(staffPath()).data.insId; }

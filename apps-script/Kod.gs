@@ -1,11 +1,11 @@
 /**
  * Glint Pilates Studio — e-posta bildirimleri
  * Firestore'daki "notifs" koleksiyonunda gönderilmemiş (sent=false) bildirimleri bulur,
- * alıcının e-postasına bu Gmail hesabından gönderir ve "sent=true" olarak işaretler.
+ * alıcının e-postasına hello@glintpilates.com (Google Workspace) hesabından gönderir ve "sent=true" olarak işaretler.
  * Zamanlayıcı: kur() bir kez çalıştırılır; sonra her 5 dakikada bir sendPending() çalışır.
  */
-const PROJECT = 'glint-pilates';
-const ADMIN = 'glintpilatesstudio@gmail.com';
+const PROJECT = 'glint-pilates-studio';
+const ADMIN = 'hello@glintpilates.com';
 const SITE = 'https://glintpilates.com/#panel';
 const BASE = 'https://firestore.googleapis.com/v1/projects/' + PROJECT + '/databases/(default)/documents';
 
