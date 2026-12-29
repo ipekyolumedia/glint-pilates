@@ -37,18 +37,43 @@ service cloud.firestore {
       allow delete: if isStaff();
     }
 
-    // Üye kayıtları: üye yalnız kendini, yönetici ve eğitmenler tüm üyeleri görür
+    // Üye kayıtları: üye yalnız kendini; eğitmen yalnız kendi derslerine kayıtlı üyeleri (insIds); yönetici hepsini
+    function linked() { return isIns() && insId() in resource.data.get('insIds', []); }
     match /members/{id} {
-      allow read: if isStaff() || (signed() && id == request.auth.uid);
-      allow create: if isStaff() || (signed() && id == request.auth.uid && request.resource.data.pkg == null);
-      allow update: if isStaff() || (signed() && id == request.auth.uid
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['pkg', 'name', 'phone', 'consent', 'history'])
+      allow read: if isAdmin() || (signed() && id == request.auth.uid) || linked();
+      allow create: if isAdmin() || (signed() && id == request.auth.uid && request.resource.data.pkg == null);
+      allow update: if isAdmin()
+        || (linked() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['pkg', 'history', 'insIds']))
+        || (signed() && id == request.auth.uid
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['pkg', 'name', 'phone', 'consent', 'history', 'insIds'])
         && (resource.data.pkg == null
             ? request.resource.data.pkg == null
             : (request.resource.data.pkg.total == resource.data.pkg.total
                && request.resource.data.pkg.start == resource.data.pkg.start
                && request.resource.data.pkg.end == resource.data.pkg.end)));
-      allow delete: if isAdmin();
+      allow delete: if isAdmin() || (signed() && id == request.auth.uid);
+    }
+
+    // Bekleme listesi: girişli herkes görür (yalnız üye numarası); üye kendini ekler/çıkarır
+    match /waits/{id} {
+      allow read: if signed();
+      allow create: if isStaff() || (signed() && request.resource.data.m == request.auth.uid);
+      allow delete: if isStaff() || (signed() && resource.data.m == request.auth.uid);
+    }
+
+    // Talepler (paket dondurma, izin, yerine hoca): sahibi oluşturur ve görür, yönetici karar verir
+    match /reqs/{id} {
+      allow read: if isAdmin() || (signed() && (resource.data.by in myKeys() || (isIns() && resource.data.by == 'i:' + insId())));
+      allow create: if signed() && (request.resource.data.by in myKeys() || (isIns() && request.resource.data.by == 'i:' + insId())) && request.resource.data.status == 'wait';
+      allow update, delete: if isAdmin();
+    }
+
+    // Eğitmenin kendi hakediş özeti: yönetici yazar, yalnız o eğitmen okur
+    match /insum/{iid} { allow read: if isAdmin() || (isIns() && insId() == iid); allow write: if isAdmin(); }
+
+    // Üye ders notları: yönetici ve o üyenin eğitmenleri; üye göremez
+    match /mnotes/{mid} {
+      allow read, write: if isAdmin() || (isIns() && insId() in get(/databases/$(database)/documents/members/$(mid)).data.get('insIds', []));
     }
 
     // Bildirimler: herkes yalnız kendine gelenleri görür; yönetici hepsini
