@@ -80,7 +80,7 @@ service cloud.firestore {
     match /notifs/{id} {
       allow read, update: if isAdmin() || (signed() && (resource.data.to in myKeys() || (isIns() && resource.data.to == 'i:' + insId())));
       allow create: if signed();
-      allow delete: if isAdmin();
+      allow delete: if isAdmin() || (signed() && (resource.data.to in myKeys() || (isIns() && resource.data.to == 'i:' + insId())));
     }
   }
 }
