@@ -1238,13 +1238,13 @@ function ytApi(){return new Promise(ok=>{if(window.YT&&YT.Player)return ok();con
 function musPrep(){const m=MU();if(!m.on||!m.url)return;if(MUS.key===m.url)return;MUS.key=m.url;MUS.pre=null;MUS.yp=null;MUS.ypOk=false;const old=document.getElementById('musyt');if(old)old.remove();
   const k=audKey(m.url),id=ytId(m.url);
   if(k){audUrl(k).then(u=>{if(MUS.key!==m.url||!u)return;MUS.src=u;if(MUS.a&&MUS.wait){MUS.a.src=u;MUS.a.play().catch(()=>{});MUS.wait=false}}).catch(e=>console.warn(e))}
-  else if(id){ytApi().then(()=>{if(MUS.key!==m.url)return;const d=document.createElement('div');d.id='musyt';d.className='mus-yt';const t=document.createElement('div');d.appendChild(t);document.body.appendChild(d);
+  else if(id&&matchMedia('(pointer:coarse)').matches){ytApi().then(()=>{if(MUS.key!==m.url)return;const d=document.createElement('div');d.id='musyt';d.className='mus-yt';const t=document.createElement('div');d.appendChild(t);document.body.appendChild(d);
     MUS.yp=new YT.Player(t,{host:'https://www.youtube-nocookie.com',videoId:id,width:200,height:113,playerVars:{autoplay:0,controls:0,loop:1,playlist:id,playsinline:1,disablekb:1,fs:0,rel:0},events:{onReady:()=>{MUS.ypOk=true},onStateChange:e=>{if(e.data===0&&MUS.on)e.target.playVideo()}}})})}}
 function musPlay(u){musStop();const k=audKey(u),id=ytId(u);
   if(k){const a=new Audio(MUS.key===u&&MUS.src?MUS.src:SILENT);a.loop=true;a.volume=.6;MUS.a=a;MUS.on=true;if(a.src===SILENT||!MUS.src||MUS.key!==u){MUS.wait=true;if(MUS.key!==u)musPrep()}
     a.play().catch(()=>{})}
-  else if(id){if(MUS.key===u&&MUS.yp&&MUS.ypOk){const p=MUS.yp;try{p.unMute();p.setVolume(60);p.playVideo()}catch(e){}MUS.on=true;
-      setTimeout(()=>{if(!MUS.on||MUS.yp!==p)return;let s=-1;try{s=p.getPlayerState()}catch(e){}if(s!==1&&s!==3){musStop();toast('Müzik bu cihazda başlatılamadı','Telefonlarda her zaman çalması için yöneticiden bir müzik dosyası (mp3) yüklenebilir.')}},2500)}
+  else if(id){if(matchMedia('(pointer:coarse)').matches&&MUS.key===u&&MUS.yp&&MUS.ypOk){const p=MUS.yp;try{p.unMute();p.setVolume(60);p.playVideo()}catch(e){}MUS.on=true;
+      setTimeout(()=>{if(!MUS.on||MUS.yp!==p)return;let s=-1;try{s=p.getPlayerState()}catch(e){}if(s!==1&&s!==3){musStop();toast('Müzik bu cihazda başlatılamadı','Lütfen tekrar dokunun.')}},2500)}
     else{const f=document.createElement('iframe');f.allow='autoplay; encrypted-media';f.title='Site müziği';f.className='mus-yt';f.src=`https://www.youtube-nocookie.com/embed/${id}?autoplay=1&loop=1&playlist=${id}&controls=0&playsinline=1`;document.body.appendChild(f);MUS.f=f;MUS.on=true;if(MUS.key!==u)musPrep()}}
   else{const a=new Audio(musSrc(u));a.loop=true;a.volume=.6;MUS.a=a;MUS.on=true;a.play().catch(()=>{musStop();toast('Müzik çalınamadı','Bağlantı doğrudan bir ses dosyası ya da YouTube videosu olmalı.')})}
   musBtn()}
