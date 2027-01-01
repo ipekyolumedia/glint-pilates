@@ -15,6 +15,7 @@ service cloud.firestore {
     // Site içeriği, ayarlar, dersler, eğitmenler, paketler: herkes okur, yalnız yönetici yazar
     match /pub/{d} { allow read: if true; allow write: if isAdmin(); }
     match /img/{d} { allow read: if true; allow write: if isAdmin(); }
+    match /aud/{d} { allow read: if true; allow write: if isAdmin(); }
 
     // Üye dosyası: ödemeler ve notlar — yalnız yönetici
     match /apriv/{id} { allow read, write: if isAdmin(); }
